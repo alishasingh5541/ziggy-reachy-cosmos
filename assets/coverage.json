@@ -1,0 +1,43 @@
+{
+  "units": "metres",
+  "device": "cpu",
+  "assumed_camera": {
+    "position": [
+      0,
+      1.0,
+      0.2
+    ],
+    "downward_tilt_deg": 12.0,
+    "horizontal_fov_deg": 70.0,
+    "vertical_fov_deg": 46.0
+  },
+  "markers": {
+    "A": [
+      -1.2,
+      0.23,
+      3.5
+    ],
+    "B": [
+      0.4,
+      0.23,
+      3.5
+    ],
+    "C": [
+      1.15,
+      0.23,
+      3.35
+    ]
+  },
+  "visibility": {
+    "walkway": {
+      "A": "clear",
+      "B": "GiftBox",
+      "C": "GiftBox"
+    },
+    "wall": {
+      "A": "clear",
+      "B": "clear",
+      "C": "clear"
+    }
+  }
+}
