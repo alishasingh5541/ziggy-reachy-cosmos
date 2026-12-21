@@ -159,5 +159,14 @@
       return Number.isFinite(hit?.yaw)?Math.max(-22,Math.min(22,Math.round(hit.yaw))):null;
     }
   }
-  root.MonitorCore={PersonTrack,ReviewQueue,temporalFrames,FloatRing,TimedBuffer,SpeechGate,TurnEndDetector,SessionTurns,firstSentenceLength,addressed};
+  function fallViewBearing(incident,frames,track){
+    // A separate fixed camera and the robot have no shared spatial calibration.
+    const end=incident.end,start=Number.isFinite(incident.start)?incident.start:end;
+    if(!Number.isFinite(end))return null;
+    const evidence=frames.filter(frame=>frame.timestamp>=start-.30&&frame.timestamp<=end+.30);
+    if(evidence.some(frame=>frame.camera_view==='fixed')||
+       !evidence.some(frame=>frame.camera_view&&Math.abs(frame.timestamp-end)<=.30))return null;
+    return track.floorBearing(end*1000);
+  }
+  root.MonitorCore={PersonTrack,fallViewBearing,ReviewQueue,temporalFrames,FloatRing,TimedBuffer,SpeechGate,TurnEndDetector,SessionTurns,firstSentenceLength,addressed};
 })(globalThis);

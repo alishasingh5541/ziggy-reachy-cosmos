@@ -30,9 +30,9 @@ Camera frames, audio, letter text and the care profile stay local. For weather o
 
 ## How head movement supports the four interactions
 
-A local vision pass finds face and torso positions without storing identities. Reachy can follow quietly while monitoring, approximate eye contact in an addressed conversation, and use its antennas during speech. The safety model reviews chronological frames independently of the wake phrase. The secondary floor view uses a recent position associated with the triggering time. If a selected auxiliary camera fails, the app can hand safety monitoring to a verified live Reachy view.
+A local vision pass finds face and torso positions without storing identities. Reachy can follow quietly while monitoring, approximate eye contact in an addressed conversation, and use its antennas during speech. The safety model reviews chronological frames independently of the wake phrase. The secondary floor view uses a recent position from Reachy’s camera at the time of the triggering frames. With an ambiguous position or evidence from a separately placed camera, Reachy looks down in front. If a selected auxiliary camera fails, the app can hand safety monitoring to a verified live Reachy view.
 
-The optional NVIDIA Warp/OpenUSD example explores one design question within the fall use case. What floor area stays visible when the camera turns toward a resident? It holds the room and three low markers constant. The two camera poses gain visibility on one side and lose it on the other. The measurements describe lines of sight in a fictional room. [Scene](assets/fall-room.usda) · [Computed visibility](assets/coverage.json) · [NVIDIA Warp](https://github.com/NVIDIA/warp)
+The optional NVIDIA Warp/OpenUSD example explores one design question within the fall use case. What floor area stays visible when the camera turns toward a resident? It holds the room and three low markers constant. The two camera poses gain visibility on one side and lose it on the other. I ran the Warp visibility kernel on the Mac’s CPU and exported the fictional room as an OpenUSD stage. The companion runs model inference on Metal. [Scene](assets/fall-room.usda) · [Computed visibility](assets/coverage.json) · [NVIDIA Warp](https://github.com/NVIDIA/warp)
 
 ![Top-down diagram of the same room. With the camera facing forward, floor locations A and B are visible. With the camera turned toward the resident, B and C are visible.](assets/fall-coverage.png)
 
@@ -45,7 +45,36 @@ python -m unittest -v test_demo
 
 ## Evaluation
 
-The hardware evaluation pairs each camera-recorded staged fall with both head configurations. The moving rig uses measured Reachy yaw and pitch to change the crop of the recording. This changes the pixels received by the real observer while keeping the resident’s action repeatable. Timing begins at clip playback and ends when the incident controller opens a check-in. The original URFD files are available from the dataset authors. [UR Fall Detection Dataset](https://fenix.ur.edu.pl/mkepski/ds/uf.html)
+I used 12 camera-recorded UR Fall Detection Dataset (URFD) clips, six staged falls and six ordinary activities. Every clip ran once with the head centered and once with following enabled for each model pair. Each pair saw the same actions. Camera 0 clips 01–05 and 20 were used in each class. The side-by-side source files contain depth on the left and RGB on the right. [UR Fall Detection Dataset and terms](https://fenix.ur.edu.pl/mkepski/ds/uf.html)
+
+| Observer | Head | Fall clips with a check-in | Ordinary clips with a check-in | Median to check-in | Median to playback command |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Cosmos Reason1 7B | Fixed | 6/6 | 6/6 | 3.05 s | 3.89 s |
+| Cosmos Reason1 7B | Following | 6/6 | 6/6 | 4.22 s | 5.08 s |
+| Gemma 4 12B | Fixed | 6/6 | 2/6 | 6.15 s | 7.25 s |
+| Gemma 4 12B | Following | 6/6 | 1/6 | 5.81 s | 6.78 s |
+
+Both configurations use Gemma 4 12B for conversation. Cosmos opened a check-in on all six ordinary activities in each mode. The Gemma observer opened two with the head fixed and one with following. On this sample, Gemma with following delivered the best balance for the home companion. Cosmos started its check-ins sooner and interrupted ordinary activity more often. These twelve clips can expose unwanted check-ins. They are too few to establish how often a resident’s fall would be missed at home. [Results for each clip and head mode](assets/paired-falls.csv)
+
+The Mac replayed the RGB view in real time. Reachy’s physical yaw and pitch shifted a 72% crop of each recording, so turning the head changed what the observer saw. The browser sampled the replay at roughly eight frames per second and sent chronological safety frames at about two per second. A new check-in on a fall clip counted as a detection. The same action on an ordinary clip counted as an unwanted check-in. Latency starts at the beginning of the clip. The two endpoints are the first observation of an open check-in and Reachy’s acknowledgment of the playback command. The speakers were muted. This procedure measures a repeatable camera turn; it cannot reproduce live optics, depth-dependent parallax or walking out of the original frame.
+
+To repeat the paired test, use the filenames above from URFD and open a separate local app with its own empty data directory. Stop any other app that is currently controlling the physical head. Keep the same camera position and administrative settings across runs.
+
+```sh
+python -m pip install -r evaluation/requirements.txt
+ZIGGY_DATA_DIR="$(mktemp -d)" python launch.py --robot ROBOT_IPV4_ADDRESS --port 8878
+```
+
+From a second terminal using the same Python environment, run the command below. The script mutes Reachy during evaluation, writes an output row after each trial, returns the head to rest, and restores the test preferences and previous volume. Use a fresh output path for each model configuration. To reproduce the Gemma observer comparison, start a fresh test app with `--gemma-observer`.
+
+```sh
+python evaluation/compare_moving_head.py --url http://127.0.0.1:8878 \
+  --urfd /path/to/urfd --output cosmos-paired.json
+```
+
+The physical integration check started a letter-reading request from rest, verified that Reachy raised its head before opening the camera, and returned it to rest afterwards. During a check-in, dropping a test auxiliary camera feed preserved the incident and its response deadline when the real Reachy feed took over. With a controlled 15° target and evidence from Reachy’s own camera, the measured floor look was 15.0° toward the target and 13.3° down. Both antennas alternated six times during a spoken reply on each output route. Nobody had to fall for the hardware check.
+
+The four application acceptance checks cover addressed Hindi speech, an IRS notice with a deadline, the three responses to a fall check-in, and a Spanish reminder. Nine additional camera and tracking regressions run with `node --test evaluation/test_camera_frames.cjs evaluation/test_walking.cjs`. The app also answered a Hindi arithmetic question through local inference and read the June 15 deadline from a fictional letter through local OCR.
 
 ## Credits
 

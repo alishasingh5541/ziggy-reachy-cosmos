@@ -282,7 +282,7 @@ const Companion = (() => {
     const i=data.incident;
     if(active?.incidentId&&(!i||i.id!==active.incidentId||i.state==='resolved')&&!active.cancelled)cancel();
     if(!i||i.state==='resolved'){floorIncident=null;floorTarget=null;floorTargetId=null;return;}
-    if(floorTargetId!==i.id){floorTargetId=i.id;floorTarget=personTrack.floorBearing(Number.isFinite(i.end)?i.end*1000:Date.now());}
+    if(floorTargetId!==i.id){floorTargetId=i.id;floorTarget=MonitorCore.fallViewBearing(i,monitor.frames.items,personTrack);}
     if(listenUntil){listenUntil=0;openDialogue=false;dialogueSpeechId=null;}
     if(followUntil||followTimer||followWork)stopFollowing().catch(e=>warning(e.message));
     if(active&&active.kind!=='floor'&&!active.cancelled)cancel();
