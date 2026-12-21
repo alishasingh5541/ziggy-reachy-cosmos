@@ -1,0 +1,12 @@
+{
+  "cosmos": {
+    "repo": "mlx-community/Cosmos-Reason1-7B-4bit",
+    "revision": "9921dabe46e862b71f299cc6948fa78ae8a0261e",
+    "local_path": "../.local/models/cosmos"
+  },
+  "gemma12": {
+    "repo": "mlx-community/gemma-4-12B-it-4bit",
+    "revision": "73bcf09092aa277861d5a191b989b666f7f32e8f",
+    "local_path": "../.local/models/gemma12"
+  }
+}

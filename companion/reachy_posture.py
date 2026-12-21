@@ -229,31 +229,34 @@ class MonitoringHead:
         if not all(within_tolerance(a,b,.22) for a,b in zip(first.get('antennas_position',[]),raised)) or len(first.get('antennas_position',[]))!=2:
             raise AntennaPositionUnconfirmed('Reachy could not confirm its antenna gesture.')
 
-    def glance(self, view, interrupted):
-        # Yaw is positive to the robot's left. No caller can supply motor angles.
-        axis, degrees = {'left':('yaw',18), 'right':('yaw',-18), 'floor':('pitch',13),
-                         'nod':('pitch',6)}[view]
-        goal = math.radians(degrees)
+    def glance(self, view, interrupted, floor_yaw=0):
+        # Both axes are verified before an image can be attributed to this view.
+        targets = {'left': {'yaw':18}, 'right': {'yaw':-18}, 'nod': {'pitch':6},
+                   'floor': {'pitch':13, 'yaw':max(-22, min(22, floor_yaw))}}[view]
+        goals = {axis:math.radians(degrees) for axis,degrees in targets.items()}
         command = self.home.copy()
-        command[axis] += goal
+        for axis,goal in goals.items():
+            command[axis] += goal
         antennas = [-.42,.42] if view=='nod' else AWAKE_ANTENNAS
         for attempt in range(2):
             if interrupted():
                 raise InterruptedError('A safety check-in has priority.')
             state = self.move(command, antennas, .65 if view=='nod' else 1.1)
-            measured = state['head_pose'][axis]
+            measured = state['head_pose']
             if state['control_mode'] != 'enabled':
                 raise RuntimeError('Head support was lost during movement.')
-            if not isinstance(measured, (int, float)) or not math.isfinite(measured):
-                raise RuntimeError('Reachy could not read its position during movement.')
-            if abs(goal-measured) <= math.radians(2 if view=='nod' else 3):
+            if not all(isinstance(measured.get(a),(float,int)) and math.isfinite(measured[a]) for a in goals):
+                raise RuntimeError('Reachy could not read its position.')
+            errors = {a:g-measured[a] for a,g in goals.items()}
+            if max(map(abs,errors.values())) <= math.radians(2 if view=='nod' else 3):
                 break
-            command[axis] = max(math.radians(-28), min(math.radians(28), command[axis]+goal-measured))
-        if abs(goal-measured) > math.radians(3 if view=='nod' else 5):
+            for axis,error in errors.items():
+                command[axis] = max(-math.radians(28),min(math.radians(28),command[axis]+error))
+        if max(map(abs,errors.values())) > math.radians(3 if view=='nod' else 5):
             raise ValueError('That view could not be reached accurately.')
-        return {k:round(math.degrees(state['head_pose'][k]),2) for k in ('pitch','yaw')}
+        return {k:round(math.degrees(measured[k]),2) for k in ('pitch','yaw')}
 
-    def antenna_cue(self):
+    def antenna_cue(self, side=None):
         # An antenna-only move leaves the room camera pointed in the monitoring direction.
         if not self.owns_motors or self.target is None:
             raise RuntimeError('Reachy must be upright to signal with its antennas.')
@@ -261,8 +264,9 @@ class MonitoringHead:
         # the owner's target and causing the later rest operation to refuse control.
         pose = self.target.copy()
         verified = True
-        for position in ([-.60,.60], AWAKE_ANTENNAS):
-            state = self.move(pose, position, .35)
+        peak = {'left':[-.57,.31], 'right':[-.32,.58]}.get(side,[-.60,.60])
+        for position in (peak, AWAKE_ANTENNAS):
+            state = self.move(pose, position, .20 if side else .35)
             measured = state['antennas_position']
             if len(measured) != 2 or not all(within_tolerance(a,b,.18) for a,b in zip(measured,position)):
                 verified = False

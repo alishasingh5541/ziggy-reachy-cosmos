@@ -3,3 +3,11 @@ __pycache__/
 .DS_Store
 .local/
 *.pyc
+companion/data/
+companion/models/
+companion/logs/
+.env
+.env.*
+*.pem
+*.key
+recordings/

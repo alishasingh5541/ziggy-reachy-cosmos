@@ -37,24 +37,11 @@ def Xform "Room"
         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
     }
 
-    def Cube "GiftBox"
-    {
-        color3f[] primvars:displayColor = [(0.83, 0.36, 0.24)]
-        double size = 1
-        float3 xformOp:scale = (0.78, 0.84, 0.62)
-        double3 xformOp:translate = (0.25, 0.42, 1.94)
-        double3 xformOp:translate.timeSamples = {
-            1: (0.25, 0.42, 1.94),
-            2: (1.82, 0.42, 1.94),
-        }
-        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
-    }
-
     def Sphere "MarkerA"
     {
         color3f[] primvars:displayColor = [(0.08, 0.56, 0.43)]
         double radius = 0.065
-        double3 xformOp:translate = (-1.2, 0.23, 3.5)
+        double3 xformOp:translate = (-1.55, 0.23, 3.3)
         uniform token[] xformOpOrder = ["xformOp:translate"]
     }
 
@@ -62,7 +49,7 @@ def Xform "Room"
     {
         color3f[] primvars:displayColor = [(0.08, 0.56, 0.43)]
         double radius = 0.065
-        double3 xformOp:translate = (0.4, 0.23, 3.5)
+        double3 xformOp:translate = (0.25, 0.23, 3.5)
         uniform token[] xformOpOrder = ["xformOp:translate"]
     }
 
@@ -70,7 +57,7 @@ def Xform "Room"
     {
         color3f[] primvars:displayColor = [(0.08, 0.56, 0.43)]
         double radius = 0.065
-        double3 xformOp:translate = (1.15, 0.23, 3.35)
+        double3 xformOp:translate = (2.17, 0.23, 3.05)
         uniform token[] xformOpOrder = ["xformOp:translate"]
     }
 
@@ -80,7 +67,10 @@ def Xform "Room"
         float focalLength = 20
         float horizontalAperture = 28.0083
         float verticalAperture = 16.978992
-        matrix4d xformOp:transform = ( (-1, 0, 0, 0), (0, 0.9781476007338055, 0.20791169081775934, -0), (0, 0.20791169081775934, -0.9781476007338055, 0), (0, 0.9999999999999998, 0.19999999999999998, 1) )
+        matrix4d xformOp:transform.timeSamples = {
+            1: ( (-1, 0, 0, 0), (0, 0.9781476007338055, 0.20791169081775934, -0), (0, 0.20791169081775934, -0.9781476007338055, 0), (0, 0.9999999999999998, 0.19999999999999998, 1) ),
+            2: ( (-0.9510565162951535, 2.0816681711721685e-17, 0.30901699437494734, 0), (0.06424824579191736, 0.9781476007338056, 0.1977357683661733, -0), (-0.3022642316338267, 0.2079116908177594, -0.930273649576356, 0), (1.3877787807814457e-17, 1, 0.2, 1) ),
+        }
         uniform token[] xformOpOrder = ["xformOp:transform"]
     }
 }

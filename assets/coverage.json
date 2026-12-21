@@ -13,29 +13,33 @@
   },
   "markers": {
     "A": [
-      -1.2,
+      -1.55,
       0.23,
-      3.5
+      3.3
     ],
     "B": [
-      0.4,
+      0.25,
       0.23,
       3.5
     ],
     "C": [
-      1.15,
+      2.17,
       0.23,
-      3.35
+      3.05
     ]
   },
+  "yaw_deg": {
+    "front": 0.0,
+    "toward_resident": 18.0
+  },
   "visibility": {
-    "walkway": {
+    "front": {
       "A": "clear",
-      "B": "GiftBox",
-      "C": "GiftBox"
+      "B": "clear",
+      "C": "outside view"
     },
-    "wall": {
-      "A": "clear",
+    "toward_resident": {
+      "A": "outside view",
       "B": "clear",
       "C": "clear"
     }
