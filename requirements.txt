@@ -1,3 +1,1 @@
-warp-lang==1.20.1
-usd-core==26.11
-Pillow==12.3.0
+-r requirements-companion.txt

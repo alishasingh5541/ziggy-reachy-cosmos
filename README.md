@@ -1,6 +1,12 @@
-# Ziggy · A private, on-device assistive companion
+# Ziggy · A private AI companion with Reachy Mini and NVIDIA Cosmos
 
-Ziggy is Alisha Singh’s student-built assistive companion for older adults and people who are blind or have low vision. In the original prototype, a camera stayed in the room so a resident could ask a question from a chair, read a letter, or receive a check-in after a fall. This version puts a Reachy Mini Wireless in the same role. Its camera and microphones supply the inputs, and its speaker, head and antennas let the companion respond. The Mac runs the models locally. [Original Medium article and demonstrations](https://medium.com/@alisha5/building-a-private-on-device-ai-companion-for-my-grandmother-7c87b3267983)
+I built Ziggy for my grandmother and other people who want to do everyday things by voice, including older adults and people who are blind or have low vision. Reachy Mini Wireless brings the camera, microphones and speaker into the room. It can turn toward someone, follow them as they walk and move its antennas as it speaks.
+
+In this demo, **NVIDIA Cosmos Reason1 7B** reviews images from Reachy on a Mac Studio. If it flags a possible fall, Ziggy can ask “Are you okay?” even when nobody has called its name. Gemma 4 12B handles conversation. The Mac also reads printed text and keeps the resident’s reminder schedule.
+
+[Read the story and watch the four demonstrations on Medium](https://medium.com/@alisha5/i-built-a-private-ai-companion-for-my-grandmother-now-it-has-a-body-b36e0cf8879e)
+
+## Four ways to use Ziggy
 
 | What a resident can do | How to try it |
 | --- | --- |
@@ -17,33 +23,31 @@ The desktop runtime uses Python 3.12, Apple silicon with Metal, the macOS Swift 
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements-companion.txt
+python -m pip install -r requirements.txt
 python prepare_models.py
 python launch.py --robot ROBOT_IPV4_ADDRESS
 ```
 
 Replace `ROBOT_IPV4_ADDRESS` with your robot’s actual local IPv4 address. Open the address the launcher prints, normally [the local companion](http://127.0.0.1:8877/record-room). The first download fetches pinned public Cosmos, Gemma and Whisper weights. Subsequent launches use the local files. If another robot app owns the motors, release its control before starting monitoring. Stop video monitoring to return Reachy to rest. [NVIDIA Cosmos model card](https://huggingface.co/nvidia/Cosmos-Reason1-7B) · [Gemma conversion](https://huggingface.co/mlx-community/gemma-4-12B-it-4bit) · [Reachy Mini Wireless](https://huggingface.co/docs/reachy_mini/platforms/reachy_mini/get_started)
 
-The default demo uses **NVIDIA Cosmos-Reason1-7B (4-bit)** for observation and **Gemma 4 12B (4-bit)** for conversation. The `--gemma-observer` option selects the article’s Gemma 12B configuration for both roles. Whisper transcribes speech locally. The Mac synthesizes speech for the selected output. A local controller owns follow-up questions, timeouts and simulated alerts. The prototype does not contact an emergency service.
+Both models use 4-bit weights. Whisper transcribes speech locally. The Mac sends spoken replies to Reachy or the selected Mac speaker. The app handles follow-up questions and response timers. **Alerts are simulated locally. The prototype does not call a caregiver or emergency service.**
 
 Camera frames, audio, letter text and the care profile stay local. For weather or current events, `python configure_lookup.py` lets you explicitly enable Gemini using your own API project and quota. Only a public query and, where relevant, a city are eligible. Medical, financial and tax decisions are outside the companion’s role. A reminder records the resident’s chosen wording and an acknowledgment records receipt.
 
-## How head movement supports the four interactions
+## What happens during a check-in
 
-A local vision pass finds face and torso positions without storing identities. Reachy can follow quietly while monitoring, approximate eye contact in an addressed conversation, and use its antennas during speech. The safety model reviews chronological frames independently of the wake phrase. The secondary floor view uses a recent position from Reachy’s camera at the time of the triggering frames. With an ambiguous position or evidence from a separately placed camera, Reachy looks down in front. If a selected auxiliary camera fails, the app can hand safety monitoring to a verified live Reachy view.
+The app tracks face and upper-body positions locally without storing identities. Cosmos reviews frames in time order. When a possible fall triggers a check-in, **Ziggy asks first**. Reachy then looks down toward the person’s last reliable position in its own camera view. If that position is uncertain, it looks down in front. If a second camera disconnects, a fresh Reachy feed can take over while the same check-in and response timer continue.
 
-The optional NVIDIA Warp/OpenUSD example explores one design question within the fall use case. What floor area stays visible when the camera turns toward a resident? It holds the room and three low markers constant. The two camera poses gain visibility on one side and lose it on the other. I ran the Warp visibility kernel on the Mac’s CPU and exported the fictional room as an OpenUSD stage. The companion runs model inference on Metal. [Scene](assets/fall-room.usda) · [Computed visibility](assets/coverage.json) · [NVIDIA Warp](https://github.com/NVIDIA/warp)
+## Check the app without a robot
 
-![Top-down diagram of the same room. With the camera facing forward, floor locations A and B are visible. With the camera turned toward the resident, B and C are visible.](assets/fall-coverage.png)
+The Python tests cover an addressed question in Hindi, a letter with a deadline, all three check-in outcomes and a Spanish reminder. The Node.js tests cover camera handoff and tracking.
 
 ```sh
 python -m unittest -v test_app_flows
-python -m pip install -r requirements.txt
-python fall_visibility.py
-python -m unittest -v test_demo
+node --test evaluation/test_camera_frames.cjs evaluation/test_walking.cjs
 ```
 
-## Evaluation
+## Fall check-ins with the head fixed and following
 
 I used 12 camera-recorded UR Fall Detection Dataset (URFD) clips, six staged falls and six ordinary activities. Every clip ran once with the head centered and once with following enabled for each model pair. Each pair saw the same actions. Camera 0 clips 01–05 and 20 were used in each class. The side-by-side source files contain depth on the left and RGB on the right. [UR Fall Detection Dataset and terms](https://fenix.ur.edu.pl/mkepski/ds/uf.html)
 
@@ -74,8 +78,8 @@ python evaluation/compare_moving_head.py --url http://127.0.0.1:8878 \
 
 The physical integration check started a letter-reading request from rest, verified that Reachy raised its head before opening the camera, and returned it to rest afterwards. During a check-in, dropping a test auxiliary camera feed preserved the incident and its response deadline when the real Reachy feed took over. With a controlled 15° target and evidence from Reachy’s own camera, the measured floor look was 15.0° toward the target and 13.3° down. Both antennas alternated six times during a spoken reply on each output route. Nobody had to fall for the hardware check.
 
-The four application acceptance checks cover addressed Hindi speech, an IRS notice with a deadline, the three responses to a fall check-in, and a Spanish reminder. Nine additional camera and tracking regressions run with `node --test evaluation/test_camera_frames.cjs evaluation/test_walking.cjs`. The app also answered a Hindi arithmetic question through local inference and read the June 15 deadline from a fictional letter through local OCR.
+The app also answered a Hindi arithmetic question through local inference and read the June 15 deadline from a fictional letter through local text recognition.
 
 ## Credits
 
-Alisha Singh designed and built the companion. Pollen Robotics and Hugging Face make Reachy Mini. NVIDIA supplies Cosmos and Warp. OpenAI Codex assisted with implementation, regression testing and the camera-visibility study. Model weights and video datasets remain subject to their respective terms.
+Alisha Singh designed and built Ziggy. Pollen Robotics and Hugging Face make Reachy Mini. NVIDIA supplies Cosmos. OpenAI Codex assisted with implementation and testing. Model weights and video datasets remain subject to their respective terms.
